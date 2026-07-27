@@ -1,0 +1,42 @@
+=== SKILL INSTRUCTIONS: TESC SCADA INTEGRATOR ===
+Name: tesc-scada-integrator
+Description: Guia e protocolo obrigatorio para integrar novas maquinas (Arduino/ESP32) ao sistema SCADA (React/Node) do projeto TESC, garantindo comunicacao RS485 sem colisoes e frontend sem gargalos de renderizacao.
+
+Quando o usuario pedir para adicionar uma nova maquina ou corrigir a integracao App-Hardware, siga OBRIGATORIAMENTE os seguintes passos arquiteturais:
+
+--- PASSO 1: REGRAS DE FIRMWARE (ARDUINO/ESP32) ---
+1. PROIBIDO USAR DELAY(): Qualquer temporizacao deve ser feita com millis() de forma nao-bloqueante. O loop() deve rodar o mais rapido possivel.
+2. FILTRO DE RUIDOS (SENSORES): Sensores de entrada (como o HC-SR04) sofrem interferencia de motores. NUNCA use a leitura crua. Use sempre medianas (ex: NewPing::ping_median(5)).
+3. PROTECAO HALF-DUPLEX (RS485): O pino RE/DE so deve ficar em HIGH durante o envio. Voce DEVE colocar um pequeno atraso proporcional ao baud rate antes de baixar o pino RE/DE, pois o Serial.flush() do ESP32/Arduino falha em aguardar o ultimo bit sair do fio.
+4. LIXO NA SERIAL: Remova todos os "Serial.print" de debug. Qualquer print polui o barramento RS485 e destrói o protocolo JSON.
+5. TRAVAS FISICAS: Botoes de emergencia/fim de curso devem ser avaliados com INPUT_PULLUP e agir fisicamente nos motores imediatamente, antes mesmo de processar mensagens da rede.
+
+--- PASSO 2: REGRAS DE PONTE (NODE.JS) ---
+1. A ponte (bridge.mjs) e intocavel para regras de negocio. Ela serve APENAS para converter buffer USB/Serial para WebSockets (broadcast).
+2. Nao processe JSON na ponte, apenas repasse o texto puro.
+
+--- PASSO 3: REGRAS DE FRONTEND (REACT / UI) ---
+1. DECOUPLED POLLING (LIVE POLLING): A UI NUNCA deve aguardar a placa ler o hardware para receber a resposta.
+   - O Arduino le o hardware por conta propria a cada ~250ms e salva em cache.
+   - O React faz polling (setInterval) a cada ~200ms enviando "RDIST" (Read Distance).
+   - O Arduino devolve o valor em cache instantaneamente, sem travar o Event Loop.
+2. GUARD DE RE-RENDER (OTIMIZACAO EXTREMA):
+   Ao receber os dados via WebSocket (onMessage), NUNCA dispare dispatches globais (Context API) a menos que o valor tenha realmente mudado.
+   
+   FORMA ERRADA (Causa lentidao na CPU):
+   setDistance(valor);
+   dispatch({ type: "SET_SENSOR", payload: valor }); // Dispara a cada 200ms, travando a UI!
+   
+   FORMA CORRETA:
+   setDistance(prev => {
+     if (prev !== valor) {
+       dispatch({ type: "SET_SENSOR", payload: valor });
+       return valor;
+     }
+     return prev;
+   });
+
+3. BOTOES FIRE-AND-FORGET: Comandos manuais (Ligar Rele, Girar Motor) nao devem ficar aguardando confirmacao (Await) com tela de loading. Assuma sucesso no UI (mudando a cor) e deixe o painel de telemetria confirmar passivamente.
+
+--- OBJETIVO FINAL ---
+Garantir que a maquina fisica e a interface grafica sejam processos isolados e egoistas: o Arduino nao para por causa da rede, e o React nao sofre gargalos no Virtual DOM por excesso de atualizacoes monotonas.

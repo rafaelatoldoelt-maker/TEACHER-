@@ -1,0 +1,66 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.vercel
+.env*.local
+
+# Hardware build artifacts — gerados automaticamente, não versionados
+hardware/build_cache/
+hardware/**/build/
+hardware/**/build_opt.h
+*.err
+
+# Config local do bridge (contém porta COM local — não commitar)
+bridge.config.json
+
+# Scripts temporários de debug e diagnóstico
+askpass.bat
+fix*.py
+fix*.cjs
+fix*.js
+monitor*.cjs
+test-com*.mjs
+test_com*.mjs
+test_ard*.mjs
+test_arduino*.cjs
+test_esp*.cjs
+listen_*.mjs
+read_com*.cjs
+read_serial*.mjs
+read_diagnostic*.cjs
+diag_direct*.cjs
+scan*.cjs
+monitor_arduino*.cjs
+monitor_both*.cjs
+check_motor_logs.py
+create_esp*.py
+read_esp*.py
+reset_esp.py
+scan_esp.py
+scan_udp.py
+ping_pong_wifi.py
+scratch/
+vite_out.txt
+boot_log.txt
+compile*.log
